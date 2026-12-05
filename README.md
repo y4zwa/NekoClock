@@ -5,6 +5,10 @@ Sprites come from [Moe-Counter](https://github.com/journey-ad/Moe-Counter) (MIT)
 
 [Русская версия](README.ru.md)
 
+| Settings | Widget |
+|:---:|:---:|
+| ![settings](docs/app.jpg) | ![widget](docs/widget.jpg) |
+
 ## Features
 
 - `HH:MM` or `HH:MM:SS`; every digit is an animated sprite.
