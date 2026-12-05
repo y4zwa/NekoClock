@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NekoClock</string>
+    <string name="widget_desc">Пиксельные девчонки держат текущее время</string>
+
+    <string name="tagline">nyaa~~</string>
+    <string name="preview">ПРЕВЬЮ</string>
+    <string name="section_appearance">ВНЕШНИЙ ВИД</string>
+    <string name="section_system">СИСТЕМА</string>
+
+    <string name="seconds">Секунды</string>
+    <string name="seconds_hint">HH:MM:SS вместо HH:MM</string>
+    <string name="colon">Двоеточие</string>
+    <string name="colon_hint">разделитель между цифрами</string>
+    <string name="animation">Анимация</string>
+    <string name="animation_hint">кадры из оригинальных гифок</string>
+    <string name="speed">Скорость</string>
+    <string name="speed_hint">темп анимации</string>
+    <string name="scale">Масштаб</string>
+    <string name="scale_hint">под размер виджета</string>
+    <string name="scale_auto">авто</string>
+
+    <string name="notification">Уведомление</string>
+    <string name="notification_hint">значок службы в статусбаре</string>
+    <string name="background_work">Фоновая работа</string>
+    <string name="background_work_hint">чтобы Android не останавливал часы</string>
+    <string name="state_hidden">скрыто</string>
+    <string name="state_visible">видно</string>
+    <string name="state_allowed">разрешена</string>
+    <string name="state_restricted">ограничена</string>
+
+    <string name="add_widget">Добавить виджет</string>
+    <string name="widget_on_screen">Виджет на экране · служба работает</string>
+    <string name="widget_on_screen_count">Виджет на экране · %1$d шт.</string>
+    <string name="widget_missing">Виджет ещё не добавлен</string>
+    <string name="footer">спрайты · Moe-Counter (MIT)</string>
+
+    <string name="toast_pin_confirm">Подтверди добавление виджета</string>
+    <string name="toast_pin_manual">Лаунчер не умеет авто-добавление: добавь вручную</string>
+    <string name="toast_pin_failed">Не вышло: добавь вручную из списка виджетов</string>
+    <string name="toast_background_allowed">Фоновая работа уже разрешена</string>
+    <string name="toast_battery_settings">Настройки → Батарея → Без ограничений</string>
+    <string name="toast_notifications_off">Выключи «Все уведомления» — значок пропадёт, часы останутся</string>
+    <string name="toast_link_failed">Не удалось открыть ссылку</string>
+
+    <string name="notif_channel">Анимация часов</string>
+    <string name="notif_text">Время на виджете</string>
+</resources>

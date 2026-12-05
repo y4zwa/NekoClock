@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NekoClock</string>
+    <string name="widget_desc">Pixel girls hold the current time</string>
+
+    <string name="tagline">nyaa~~</string>
+    <string name="preview">PREVIEW</string>
+    <string name="section_appearance">APPEARANCE</string>
+    <string name="section_system">SYSTEM</string>
+
+    <string name="seconds">Seconds</string>
+    <string name="seconds_hint">HH:MM:SS instead of HH:MM</string>
+    <string name="colon">Colon</string>
+    <string name="colon_hint">separator between digits</string>
+    <string name="animation">Animation</string>
+    <string name="animation_hint">frames from the original GIFs</string>
+    <string name="speed">Speed</string>
+    <string name="speed_hint">animation speed</string>
+    <string name="scale">Scale</string>
+    <string name="scale_hint">fit the widget size</string>
+    <string name="scale_auto">auto</string>
+
+    <string name="notification">Notification</string>
+    <string name="notification_hint">service icon in the status bar</string>
+    <string name="background_work">Background work</string>
+    <string name="background_work_hint">so Android doesn\'t stop the clock</string>
+    <string name="state_hidden">hidden</string>
+    <string name="state_visible">visible</string>
+    <string name="state_allowed">allowed</string>
+    <string name="state_restricted">restricted</string>
+
+    <string name="add_widget">Add widget</string>
+    <string name="widget_on_screen">Widget on screen · service running</string>
+    <string name="widget_on_screen_count">Widget on screen · %1$d widgets</string>
+    <string name="widget_missing">Widget not added yet</string>
+    <string name="footer">sprites · Moe-Counter (MIT)</string>
+
+    <string name="toast_pin_confirm">Confirm adding the widget</string>
+    <string name="toast_pin_manual">This launcher cannot pin widgets: add it manually</string>
+    <string name="toast_pin_failed">Failed: add it manually from the widget list</string>
+    <string name="toast_background_allowed">Background work is already allowed</string>
+    <string name="toast_battery_settings">Settings → Battery → Unrestricted</string>
+    <string name="toast_notifications_off">Turn off “All notifications” — the icon will disappear, the clock keeps running</string>
+    <string name="toast_link_failed">Could not open the link</string>
+
+    <string name="notif_channel">Clock animation</string>
+    <string name="notif_text">Time on the widget</string>
+</resources>
