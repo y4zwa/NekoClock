@@ -4,12 +4,24 @@
     <string name="widget_desc">Pixel girls hold the current time</string>
 
     <string name="tagline">nyaa~~</string>
+    <string name="update_available">Update available: %1$s</string>
     <string name="preview">PREVIEW</string>
     <string name="section_appearance">APPEARANCE</string>
     <string name="section_system">SYSTEM</string>
 
-    <string name="seconds">Seconds</string>
-    <string name="seconds_hint">HH:MM:SS instead of HH:MM</string>
+    <string name="theme">Skin</string>
+    <string name="theme_hint">sprite set</string>
+    <string name="theme_animated">animated skin</string>
+    <string name="theme_static">static skin</string>
+    <string name="theme_rule34">Rule34</string>
+    <string name="theme_naked">Naked</string>
+    <string name="theme_green">Green</string>
+    <string name="theme_summer">Summer</string>
+    <string name="theme_pink">Pink</string>
+    <string name="theme_blue">Blue</string>
+    <string name="theme_purple">Purple</string>
+    <string name="ampm">AM/PM</string>
+    <string name="ampm_hint">12-hour format</string>
     <string name="colon">Colon</string>
     <string name="colon_hint">separator between digits</string>
     <string name="animation">Animation</string>

@@ -43,6 +43,8 @@ public class ClockService extends Service {
     static final String ACTION_REBUILD = "dev.yazwa.nekoclock.action.REBUILD";
 
     private static final long TICK_MS = 80L;
+    /** Static sprite themes only need a cheap once-a-second check for minute/second changes. */
+    private static final long STATIC_TICK_MS = 1000L;
     private static final int NOTIF_ID = 41;
     private static final String CHANNEL = "clock";
     private static final int MAX_AUTO_SCALE = 6;
@@ -87,9 +89,13 @@ public class ClockService extends Service {
             } catch (Throwable t) {
                 Log.w(TAG, "tick failed", t);
             }
-            if (handler != null && interactive) handler.postDelayed(this, TICK_MS);
+            if (handler != null && interactive) handler.postDelayed(this, tickDelay());
         }
     };
+
+    private long tickDelay() {
+        return (Prefs.anim(this) && Sprites.isAnimated()) ? TICK_MS : STATIC_TICK_MS;
+    }
 
     /** Stops a service that was kept alive while the user is about to pin the widget. */
     private final Runnable stopIfEmpty = new Runnable() {
@@ -219,13 +225,18 @@ public class ClockService extends Service {
             states.clear();
             return;
         }
+        Sprites.load(this, Prefs.theme(this));
 
         Calendar cal = Calendar.getInstance();
-        String digits = String.format(Locale.US, "%02d%02d",
-                cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE));
-        if (Prefs.seconds(this)) digits += String.format(Locale.US, "%02d", cal.get(Calendar.SECOND));
+        int hour = cal.get(Calendar.HOUR_OF_DAY);
+        int minute = cal.get(Calendar.MINUTE);
+        if (Prefs.amPm(this)) {
+            hour = hour % 12;
+            if (hour == 0) hour = 12;
+        }
+        String digits = String.format(Locale.US, "%02d%02d", hour, minute);
         boolean colon = Prefs.colon(this);
-        boolean anim = Prefs.anim(this);
+        boolean anim = Prefs.anim(this) && Sprites.isAnimated();
         int speed = Prefs.speed(this);
         long el = SystemClock.elapsedRealtime();
 
@@ -305,7 +316,7 @@ public class ClockService extends Service {
         int auto = Math.min((int) (wDp * dens) / Math.max(1, nativeWidth),
                 (int) (hDp * dens) / Sprites.H);
         // A fixed scale is an upper bound: never let the clock overflow the cell
-        // (that looked like the last seconds digit being cut off).
+        // (that looked like the last digit being cut off).
         int fit = Math.max(1, Math.min(auto, MAX_AUTO_SCALE));
         int fixed = Prefs.scale(this);
         int s = fixed > 0 ? Math.min(fixed, fit) : fit;

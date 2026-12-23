@@ -13,6 +13,16 @@ final class Prefs {
         return c.getSharedPreferences(NAME, Context.MODE_PRIVATE);
     }
 
+    /** Sprite theme id: rule34, naked, green, summer, pink, blue or purple. */
+    static String theme(Context c) {
+        String v = sp(c).getString("theme", "rule34");
+        return v == null ? "rule34" : v;
+    }
+
+    static void theme(Context c, String v) {
+        sp(c).edit().putString("theme", v == null ? "rule34" : v).apply();
+    }
+
     /** 0 = auto (fit to widget), 1..6 = fixed pixel scale */
     static int scale(Context c) {
         return sp(c).getInt("scale", 0);
@@ -30,12 +40,12 @@ final class Prefs {
         sp(c).edit().putBoolean("anim", v).apply();
     }
 
-    static boolean seconds(Context c) {
-        return sp(c).getBoolean("seconds", false);
+    static boolean amPm(Context c) {
+        return sp(c).getBoolean("ampm", false);
     }
 
-    static void seconds(Context c, boolean v) {
-        sp(c).edit().putBoolean("seconds", v).apply();
+    static void amPm(Context c, boolean v) {
+        sp(c).edit().putBoolean("ampm", v).apply();
     }
 
     static boolean colon(Context c) {

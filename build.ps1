@@ -10,7 +10,6 @@ $bt   = Join-Path $sdk 'build-tools\36.0.0'
 $jar  = Join-Path $sdk 'platforms\android-36\android.jar'
 $jdk  = $env:JAVA_HOME
 if (-not $jdk) { throw 'Set JAVA_HOME to a JDK 17 installation.' }
-$py   = if ($env:PYTHON) { $env:PYTHON } else { 'python' }
 
 $app = Join-Path $root 'app'
 $out = Join-Path $root 'build'
@@ -35,7 +34,7 @@ Write-Host '[2/6] aapt2 link'
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 
 # aapt2 on Windows packs assets with backslashes; AssetManager needs forward slashes
-& $py (Join-Path $root 'tools\inject_assets.py') (Join-Path $out 'base.apk') (Join-Path $app 'assets')
+& (Join-Path $jdk 'bin\jar.exe') uf (Join-Path $out 'base.apk') -C $app assets
 if ($LASTEXITCODE -ne 0) { throw 'asset injection failed' }
 
 Write-Host '[3/6] javac'

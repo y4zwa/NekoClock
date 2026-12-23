@@ -63,18 +63,28 @@ public class MainActivity extends Activity {
 
     private static final int[] SPEEDS = {50, 75, 100, 150, 200, 300};
 
-    private final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    private Typeface medium;
+    private Typeface regular;
 
     private LinearLayout col;
+    private LinearLayout updateBanner;
+    private TextView updateBannerText;
+    private String updateUrl;
     private ImageView preview;
     private TextView previewInfo;
     private TextView statusText;
     private View statusDot;
+    private ThemeCarouselView themeCarousel;
+    private TextView themeHintView;
+    private View animRow;
+    private View animDivider;
+    private View speedRow;
+    private View speedDivider;
     private TextView speedValue;
     private TextView scaleValue;
     private TextView notifValue;
     private TextView batteryValue;
-    private ToggleView secondsToggle;
+    private ToggleView ampmToggle;
     private ToggleView colonToggle;
     private ToggleView animToggle;
     private TextView langEnCheck;
@@ -95,7 +105,10 @@ public class MainActivity extends Activity {
             } catch (Throwable t) {
                 Log.w(TAG, "preview failed", t);
             }
-            if (handler != null) handler.postDelayed(this, 100);
+            if (handler != null) {
+                boolean fast = Prefs.anim(MainActivity.this) && Sprites.isAnimated();
+                handler.postDelayed(this, fast ? 100 : 1000);
+            }
         }
     };
 
@@ -141,12 +154,16 @@ public class MainActivity extends Activity {
         window.setStatusBarColor(C_SURFACE);
         window.setNavigationBarColor(C_SURFACE);
 
+        medium = getResources().getFont(R.font.nunito_medium);
+        regular = getResources().getFont(R.font.nunito_regular);
+
         col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         int base = dp(16);
         col.setPadding(base, base, base, base);
 
         buildHeader();
+        buildUpdateBanner();
         buildPreview();
         buildPin();
         buildAppearance();
@@ -154,6 +171,7 @@ public class MainActivity extends Activity {
         buildLanguage();
         buildStatus();
         buildFooter();
+        applyNunito(col);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -171,6 +189,7 @@ public class MainActivity extends Activity {
         setContentView(scroll);
 
         refreshUi();
+        checkForUpdates();
 
         if (Build.VERSION.SDK_INT >= 33 && !Prefs.hideNotif(this) && !hasNotifPermission()) {
             try {
@@ -182,6 +201,16 @@ public class MainActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- layout
+
+    private void applyNunito(View view) {
+        if (view instanceof TextView) {
+            TextView tv = (TextView) view;
+            if (tv.getTypeface() != medium) tv.setTypeface(regular);
+        } else if (view instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) view;
+            for (int i = 0; i < g.getChildCount(); i++) applyNunito(g.getChildAt(i));
+        }
+    }
 
     private void buildHeader() {
         LinearLayout row = new LinearLayout(this);
@@ -231,6 +260,54 @@ public class MainActivity extends Activity {
         col.addView(row, lp);
     }
 
+    private void buildUpdateBanner() {
+        updateBanner = new LinearLayout(this);
+        updateBanner.setOrientation(LinearLayout.HORIZONTAL);
+        updateBanner.setGravity(Gravity.CENTER_VERTICAL);
+        updateBanner.setMinimumHeight(dp(44));
+        updateBanner.setPadding(dp(14), dp(8), dp(12), dp(8));
+        updateBanner.setBackground(rippleOver(shape(C_SECONDARY_CONTAINER, 12),
+                shape(Color.WHITE, 12)));
+        updateBanner.setVisibility(View.GONE);
+
+        View dot = new View(this);
+        dot.setBackground(shape(C_PRIMARY, 4));
+        updateBanner.addView(dot, new LinearLayout.LayoutParams(dp(8), dp(8)));
+
+        updateBannerText = new TextView(this);
+        updateBannerText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        updateBannerText.setTextColor(C_ON_SECONDARY_CONTAINER);
+        updateBannerText.setTypeface(medium);
+        updateBannerText.setPadding(dp(10), 0, dp(8), 0);
+        updateBanner.addView(updateBannerText, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView arrow = new TextView(this);
+        arrow.setText("›");
+        arrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        arrow.setTextColor(C_PRIMARY);
+        arrow.setTypeface(medium);
+        updateBanner.addView(arrow);
+
+        updateBanner.setOnClickListener(v -> {
+            if (updateUrl != null) openUrl(updateUrl);
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(12);
+        col.addView(updateBanner, lp);
+    }
+
+    private void checkForUpdates() {
+        UpdateChecker.check(this, (latest, url) -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (!UpdateChecker.isNewer(latest, versionName())) return;
+            updateUrl = url;
+            updateBannerText.setText(getString(R.string.update_available, latest));
+            updateBanner.setVisibility(View.VISIBLE);
+        });
+    }
+
     private void buildPreview() {
         LinearLayout card = card();
 
@@ -275,9 +352,37 @@ public class MainActivity extends Activity {
         sectionLabel(getString(R.string.section_appearance));
         LinearLayout card = card();
 
-        secondsToggle = new ToggleView(this);
-        card.addView(toggleRow(getString(R.string.seconds), getString(R.string.seconds_hint), secondsToggle, () -> {
-            Prefs.seconds(this, !Prefs.seconds(this));
+        themeHintView = subtitleView("");
+        LinearLayout themeHeader = rowViews(getString(R.string.theme), themeHintView, null);
+        themeHeader.setMinimumHeight(0);
+        themeHeader.setPadding(dp(16), dp(12), dp(16), dp(2));
+        themeHeader.setBackground(null);
+        card.addView(themeHeader);
+
+        String[] labels = new String[Sprites.THEME_IDS.length];
+        int selected = 0;
+        String currentTheme = Prefs.theme(this);
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = themeLabel(Sprites.THEME_IDS[i]);
+            if (Sprites.THEME_IDS[i].equals(currentTheme)) selected = i;
+        }
+        themeCarousel = new ThemeCarouselView(this, labels, selected);
+        themeCarousel.setContentDescription(getString(R.string.theme));
+        themeCarousel.setOnThemeSelectedListener(index -> {
+            String next = Sprites.THEME_IDS[index];
+            if (next.equals(Prefs.theme(this))) return;
+            Prefs.theme(this, next);
+            Sprites.load(this, next);
+            refreshUi();
+            rebuild();
+        });
+        card.addView(themeCarousel, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
+        card.addView(divider());
+
+        ampmToggle = new ToggleView(this);
+        card.addView(toggleRow(getString(R.string.ampm), getString(R.string.ampm_hint), ampmToggle, () -> {
+            Prefs.amPm(this, !Prefs.amPm(this));
             refreshUi();
             rebuild();
         }));
@@ -292,17 +397,21 @@ public class MainActivity extends Activity {
         card.addView(divider());
 
         animToggle = new ToggleView(this);
-        card.addView(toggleRow(getString(R.string.animation), getString(R.string.animation_hint), animToggle, () -> {
+        animRow = toggleRow(getString(R.string.animation), getString(R.string.animation_hint), animToggle, () -> {
             Prefs.anim(this, !Prefs.anim(this));
             refreshUi();
             rebuild();
-        }));
-        card.addView(divider());
+        });
+        card.addView(animRow);
+        animDivider = divider();
+        card.addView(animDivider);
 
         speedValue = valueLabel();
-        card.addView(stepperRow(getString(R.string.speed), getString(R.string.speed_hint), speedValue,
-                () -> cycleSpeed(-1), () -> cycleSpeed(1)));
-        card.addView(divider());
+        speedRow = stepperRow(getString(R.string.speed), getString(R.string.speed_hint), speedValue,
+                () -> cycleSpeed(-1), () -> cycleSpeed(1));
+        card.addView(speedRow);
+        speedDivider = divider();
+        card.addView(speedDivider);
 
         scaleValue = valueLabel();
         card.addView(stepperRow(getString(R.string.scale), getString(R.string.scale_hint), scaleValue,
@@ -475,7 +584,20 @@ public class MainActivity extends Activity {
         col.addView(t, lp);
     }
 
+    private TextView subtitleView(String text) {
+        TextView s = new TextView(this);
+        s.setText(text);
+        s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        s.setTextColor(C_ON_SURFACE_VARIANT);
+        s.setPadding(0, dp(2), 0, 0);
+        return s;
+    }
+
     private LinearLayout row(String title, String subtitle, View right) {
+        return rowViews(title, subtitle == null ? null : subtitleView(subtitle), right);
+    }
+
+    private LinearLayout rowViews(String title, TextView subtitle, View right) {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -492,15 +614,7 @@ public class MainActivity extends Activity {
         t.setTextColor(C_ON_SURFACE);
         t.setTypeface(medium);
         texts.addView(t);
-
-        if (subtitle != null) {
-            TextView s = new TextView(this);
-            s.setText(subtitle);
-            s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            s.setTextColor(C_ON_SURFACE_VARIANT);
-            s.setPadding(0, dp(2), 0, 0);
-            texts.addView(s);
-        }
+        if (subtitle != null) texts.addView(subtitle);
 
         r.addView(texts, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -555,8 +669,7 @@ public class MainActivity extends Activity {
         return r;
     }
 
-    private LinearLayout stepperRow(String title, String subtitle, TextView value,
-                                    final Runnable onMinus, final Runnable onPlus) {
+    private LinearLayout stepperBox(TextView value, final Runnable onMinus, final Runnable onPlus) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.HORIZONTAL);
         box.setGravity(Gravity.CENTER_VERTICAL);
@@ -572,8 +685,12 @@ public class MainActivity extends Activity {
         TextView plus = roundButton("+");
         plus.setOnClickListener(v -> onPlus.run());
         box.addView(plus);
+        return box;
+    }
 
-        return row(title, subtitle, box);
+    private LinearLayout stepperRow(String title, String subtitle, TextView value,
+                                    final Runnable onMinus, final Runnable onPlus) {
+        return row(title, subtitle, stepperBox(value, onMinus, onPlus));
     }
 
     private TextView valueLabel() {
@@ -643,6 +760,16 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------- behaviour
 
+    private String themeLabel(String id) {
+        if ("naked".equals(id)) return getString(R.string.theme_naked);
+        if ("green".equals(id)) return getString(R.string.theme_green);
+        if ("summer".equals(id)) return getString(R.string.theme_summer);
+        if ("pink".equals(id)) return getString(R.string.theme_pink);
+        if ("blue".equals(id)) return getString(R.string.theme_blue);
+        if ("purple".equals(id)) return getString(R.string.theme_purple);
+        return getString(R.string.theme_rule34);
+    }
+
     private void cycleSpeed(int dir) {
         int cur = Prefs.speed(this);
         int idx = 2;
@@ -665,9 +792,19 @@ public class MainActivity extends Activity {
     }
 
     private void refreshUi() {
-        if (secondsToggle != null) secondsToggle.setOn(Prefs.seconds(this), true);
+        if (ampmToggle != null) ampmToggle.setOn(Prefs.amPm(this), true);
         if (colonToggle != null) colonToggle.setOn(Prefs.colon(this), true);
         if (animToggle != null) animToggle.setOn(Prefs.anim(this), true);
+        Sprites.load(this);
+        if (themeHintView != null) {
+            themeHintView.setText(Sprites.isAnimated()
+                    ? R.string.theme_animated : R.string.theme_static);
+        }
+        int animVisibility = Sprites.isAnimated() ? View.VISIBLE : View.GONE;
+        if (animRow != null) animRow.setVisibility(animVisibility);
+        if (animDivider != null) animDivider.setVisibility(animVisibility);
+        if (speedRow != null) speedRow.setVisibility(animVisibility);
+        if (speedDivider != null) speedDivider.setVisibility(animVisibility);
         if (speedValue != null) speedValue.setText(speedLabel(Prefs.speed(this)));
         if (scaleValue != null) scaleValue.setText(scaleLabel());
         if (notifValue != null) notifValue.setText(notifLabel());
@@ -694,11 +831,12 @@ public class MainActivity extends Activity {
     private void updatePreviewInfo() {
         if (previewInfo == null) return;
         Calendar cal = Calendar.getInstance();
-        String time = String.format(Locale.US, "%02d:%02d",
-                cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE));
-        if (Prefs.seconds(this)) {
-            time += String.format(Locale.US, ":%02d", cal.get(Calendar.SECOND));
+        int hour = cal.get(Calendar.HOUR_OF_DAY);
+        if (Prefs.amPm(this)) {
+            hour = hour % 12;
+            if (hour == 0) hour = 12;
         }
+        String time = String.format(Locale.US, "%02d:%02d", hour, cal.get(Calendar.MINUTE));
         String info = time + " · " + scaleLabel();
         if (!info.equals(lastInfo)) {
             lastInfo = info;
@@ -777,11 +915,15 @@ public class MainActivity extends Activity {
     private Bitmap renderClock() {
         Sprites.load(this);
         Calendar cal = Calendar.getInstance();
-        String digits = String.format(Locale.US, "%02d%02d",
-                cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE));
-        if (Prefs.seconds(this)) digits += String.format(Locale.US, "%02d", cal.get(Calendar.SECOND));
+        int hour = cal.get(Calendar.HOUR_OF_DAY);
+        int minute = cal.get(Calendar.MINUTE);
+        if (Prefs.amPm(this)) {
+            hour = hour % 12;
+            if (hour == 0) hour = 12;
+        }
+        String digits = String.format(Locale.US, "%02d%02d", hour, minute);
         boolean colon = Prefs.colon(this);
-        boolean anim = Prefs.anim(this);
+        boolean anim = Prefs.anim(this) && Sprites.isAnimated();
         long el = SystemClock.elapsedRealtime();
 
         int seps = colon ? (digits.length() > 4 ? 2 : 1) : 0;

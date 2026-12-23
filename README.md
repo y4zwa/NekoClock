@@ -11,7 +11,8 @@ Sprites come from [Moe-Counter](https://github.com/journey-ad/Moe-Counter) (MIT)
 
 ## Features
 
-- `HH:MM` or `HH:MM:SS`; every digit is an animated sprite.
+- `HH:MM`; every digit is a theme sprite, with 24-hour or 12-hour format.
+- 7 skins: Rule34 plus static Naked, Green, Summer, Pink, Blue and Purple sets.
 - Animation speed 0.5×–3× (0.75× by default), colon on/off, animation on/off.
 - Scale: auto-fit to the widget or a fixed 1×–6×; every widget instance scales on its own.
 - Material 3 settings screen with a live preview; English/Russian UI (**LANGUAGE** section).
@@ -27,7 +28,7 @@ Sprites come from [Moe-Counter](https://github.com/journey-ad/Moe-Counter) (MIT)
 
 ## Build
 
-Windows, JDK 17, Android SDK (build-tools 36.0.0 + platform android-36), Python 3.
+Windows, JDK 17, Android SDK (build-tools 36.0.0 + platform android-36).
 
 ```powershell
 $env:ANDROID_SDK_ROOT = 'C:\path\to\android-sdk'
@@ -35,7 +36,7 @@ $env:JAVA_HOME = 'C:\path\to\jdk17'
 pwsh -File build.ps1
 ```
 
-`aapt2` on Windows writes asset paths with backslashes, so `tools/inject_assets.py` repacks them.
+`aapt2` on Windows writes asset paths with backslashes, so the script adds them via `jar uf`.
 The signing key is not in the repository; the script creates a local dev key on first run.
 Release APKs are signed by the author's key.
 

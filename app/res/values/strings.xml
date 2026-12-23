@@ -4,12 +4,24 @@
     <string name="widget_desc">Пиксельные девчонки держат текущее время</string>
 
     <string name="tagline">nyaa~~</string>
+    <string name="update_available">Доступно обновление %1$s</string>
     <string name="preview">ПРЕВЬЮ</string>
     <string name="section_appearance">ВНЕШНИЙ ВИД</string>
     <string name="section_system">СИСТЕМА</string>
 
-    <string name="seconds">Секунды</string>
-    <string name="seconds_hint">HH:MM:SS вместо HH:MM</string>
+    <string name="theme">Скин</string>
+    <string name="theme_hint">набор спрайтов</string>
+    <string name="theme_animated">анимированный скин</string>
+    <string name="theme_static">статичный скин</string>
+    <string name="theme_rule34">Rule34</string>
+    <string name="theme_naked">Голые</string>
+    <string name="theme_green">Зелёные</string>
+    <string name="theme_summer">Летние</string>
+    <string name="theme_pink">Розовые</string>
+    <string name="theme_blue">Синие</string>
+    <string name="theme_purple">Фиолетовые</string>
+    <string name="ampm">AM/PM</string>
+    <string name="ampm_hint">12-часовой формат</string>
     <string name="colon">Двоеточие</string>
     <string name="colon_hint">разделитель между цифрами</string>
     <string name="animation">Анимация</string>

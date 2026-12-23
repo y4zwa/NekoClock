@@ -17,27 +17,44 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Pixel sprites: 45x100, several frames each, delays taken from the original GIFs. */
+/** Pixel sprites: one theme at a time, several frames each, delays from the original GIFs. */
 final class Sprites {
-    static final int W = 45;
-    static final int H = 100;
-    static final int COLON_W = 9;
+    static final String[] THEME_IDS = {
+            "rule34", "naked", "green", "summer", "pink", "blue", "purple"
+    };
+
+    static int W = 45;
+    static int H = 100;
+    static int COLON_W = 9;
 
     private static final Map<Integer, int[]> STARTS = new HashMap<>();
     private static final Map<Integer, Integer> TOTALS = new HashMap<>();
     private static final Map<Integer, List<Bitmap>> FRAMES = new HashMap<>();
     private static final Map<Integer, Bitmap> COLONS = new HashMap<>();
-    private static boolean loaded = false;
+    private static String loadedTheme = null;
+    private static boolean animated = false;
 
     private Sprites() {
     }
 
     static synchronized boolean load(Context c) {
-        if (loaded) return true;
+        return load(c, Prefs.theme(c));
+    }
+
+    static synchronized boolean load(Context c, String theme) {
+        if (theme == null || theme.isEmpty()) theme = "rule34";
+        if (theme.equals(loadedTheme) && !FRAMES.isEmpty()) return true;
+        STARTS.clear();
+        TOTALS.clear();
+        FRAMES.clear();
+        COLONS.clear();
+        loadedTheme = null;
+        animated = false;
         try {
-            InputStream in = c.getAssets().open("digits/rule34/meta.txt");
+            InputStream in = c.getAssets().open("digits/" + theme + "/meta.txt");
             BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"));
             String line;
+            boolean sized = false;
             while ((line = br.readLine()) != null) {
                 line = line.trim();
                 if (line.isEmpty()) continue;
@@ -45,6 +62,7 @@ final class Sprites {
                 if (p.length < 3) continue;
                 int digit = Integer.parseInt(p[0]);
                 int n = Integer.parseInt(p[1]);
+                if (n > 1) animated = true;
                 int[] starts = new int[n];
                 int acc = 0;
                 for (int i = 0; i < n; i++) {
@@ -55,20 +73,36 @@ final class Sprites {
                 TOTALS.put(digit, acc);
                 List<Bitmap> list = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) {
-                    InputStream fi = c.getAssets().open("digits/rule34/" + digit + "_" + i + ".png");
+                    InputStream fi = c.getAssets().open("digits/" + theme + "/" + digit + "_" + i + ".png");
                     Bitmap b = BitmapFactory.decodeStream(fi);
                     fi.close();
                     if (b == null) throw new IllegalStateException("bad frame " + digit + "/" + i);
+                    if (!sized) {
+                        W = b.getWidth();
+                        H = b.getHeight();
+                        COLON_W = Math.max(1, Math.round(9f * H / 100f));
+                        sized = true;
+                    }
                     list.add(b);
                 }
                 FRAMES.put(digit, list);
             }
             br.close();
-            loaded = true;
+            if (FRAMES.isEmpty()) throw new IllegalStateException("empty theme " + theme);
+            loadedTheme = theme;
+            return true;
         } catch (Exception e) {
-            Log.w(ClockService.TAG, "sprites load failed", e);
+            Log.w(ClockService.TAG, "sprites load failed: " + theme, e);
+            if (!"rule34".equals(theme)) {
+                return load(c, "rule34");
+            }
+            return false;
         }
-        return loaded;
+    }
+
+    /** True when the loaded theme has multi-frame digits (currently only rule34). */
+    static boolean isAnimated() {
+        return animated;
     }
 
     static int frameAt(int digit, long elapsedMs, int speedPercent) {
@@ -84,7 +118,7 @@ final class Sprites {
         return 0;
     }
 
-    /** Source frame, native 45x100. */
+    /** Source frame, native theme size. */
     static Bitmap src(int digit, int frame) {
         List<Bitmap> list = FRAMES.get(digit);
         if (list == null || list.isEmpty()) return null;
@@ -115,8 +149,15 @@ final class Sprites {
         Paint p = new Paint();
         p.setColor(Color.WHITE);
         p.setAntiAlias(false);
-        cv.drawRect(2, 43, 7, 48, p);
-        cv.drawRect(2, 52, 7, 57, p);
+        float k = H / 100f;
+        int sq = Math.max(1, Math.round(5f * k));
+        int gap = Math.max(1, Math.round(4f * k));
+        int left = Math.max(0, Math.round(2f * k));
+        int right = Math.min(COLON_W, left + sq);
+        int top = Math.round(H / 2f - sq - gap / 2f);
+        int bottom = top + sq + gap;
+        cv.drawRect(left, top, right, top + sq, p);
+        cv.drawRect(left, bottom, right, bottom + sq, p);
         if (scale <= 1) {
             COLONS.put(scale, full);
             return full;
